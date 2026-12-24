@@ -9,7 +9,7 @@
 | File | Quantity |
 |---|---|
 | `main-chassis.stl` | 1 |
-| `top-shell.stl` | 1 (white, so the LED glows through) |
+| `top-shell.stl` | 1 (white, so the LED glows through). By [Dorian Todd](https://github.com/dorianborian/sesame-robot), [Apache 2.0](stl/LICENSE-top-shell.txt) |
 | `fork.stl` | 1 |
 | `top-left-arm.stl`, `top-right-arm.stl` | 1 each |
 | `bottom-left-arm.stl`, `bottom-right-arm.stl` | 1 each |

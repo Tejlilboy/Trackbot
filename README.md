@@ -124,7 +124,10 @@ cp sound_bank.h ../../firmware/Trackbot/
 
 This also writes WAV previews to `previews/`. Change `SEED` in the script for a new set.
 
+## Credits
+Pip's top shell (`top-shell.stl`) is by [Dorian Todd](https://github.com/dorianborian), from the open-source [Sesame Robot project](https://github.com/dorianborian/sesame-robot). The chassis, tracks, forklift, PCB, firmware and app were made for this project.
+
 ## License
-[MIT](LICENSE): free to use, copy, modify and share, for anything, hardware files included.
+[MIT](LICENSE): free to use, copy, modify and share, for anything, hardware files included. The one exception is `top-shell.stl`, which is under the [Apache License 2.0](hardware/stl/LICENSE-top-shell.txt).
 
 The firmware can also play three optional R2-D2 clips. They are copyrighted, so they are not included. Without them Pip uses his own sounds.
