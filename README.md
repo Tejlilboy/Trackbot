@@ -36,6 +36,28 @@ Pip is a small, cat-eared, tracked desk robot with a forklift and a lot of perso
 | [`tools/sound_bank/`](tools/sound_bank/) | Script that generates Pip's sounds |
 | `docs/images/` | Photos and diagrams |
 
+## The phone app
+Pip serves his own controller page over WiFi, so any phone browser can drive him. The Android app opens the same page full screen and finds Pip for you. Because the page lives in the firmware, updating Pip updates the app too.
+
+<p align="center">
+  <img src="docs/images/app-1-drive.jpg" alt="Drive tab: joystick, pet pad, fork slider, gesture buttons and mood rings" width="90%">
+</p>
+
+The rings along the top show his **happiness, energy and trust**. The outer ring is how he feels right now, and the fill is how his days have been going. Next to them are his current mood and the last thing he noticed.
+
+| | |
+|---|---|
+| ![Modes tab](docs/images/app-2-modes.jpg)<br>**Modes:** let him do his own thing, follow your hand, wander or sleep. | ![Focus tab](docs/images/app-3-focus.jpg)<br>**Focus:** a study timer. Pip naps until it ends, then wakes up with a stretch. |
+| ![Vision tab](docs/images/app-4-vision.jpg)<br>**Vision:** the live 8×8 distance grid he sees, in millimetres. | ![Music tab](docs/images/app-5-music.jpg)<br>**Music:** pick a song on your phone and Pip plays it and dances to the beat. |
+| ![More tab](docs/images/app-6-more.jpg)<br>**More:** volume, glow, speed and follow tuning, his memory, and buttons that fake events for testing. | **Drive** (shown above): joystick for the tracks, slider for the fork, a pad to pet him, and gestures like wave, nod and high five. **Manual** stops him moving on his own. |
+
+### Install it
+Download `Trackbot.apk` from [Releases](https://github.com/Tejlilboy/Trackbot/releases) and install it, allowing installs from unknown sources if asked. It needs Android 8 or newer. To build it yourself, see the [app README](android/PipController/README.md). On an iPhone or any other device, use the browser.
+
+### Connect
+- **Same WiFi as Pip:** open the app, or go to `http://pip.local` or the IP address he prints to the Serial Monitor.
+- **No WiFi:** join the hotspot **Pip** (password `pip12345`), then open the app or go to `http://192.168.4.1`. You can change the password in `secrets.h`.
+
 ## The PCB
 Pip runs on a custom two-layer carrier board, **Trackbot v1**, designed in KiCad. It replaces the breadboard wiring: the modules and connectors all solder or plug into one 75 × 25 mm board that fits inside his body.
 
@@ -72,13 +94,6 @@ Core 4.0.0 fails to link if your Windows user folder has a space in its name.
 **3. WiFi (optional).** Copy `firmware/Trackbot/secrets.example.h` to `secrets.h` in the same folder and fill in your network. Git ignores `secrets.h`. If you skip this, Pip makes his own hotspot.
 
 **4. Upload.** Open `firmware/Trackbot/Trackbot.ino` and upload. Pins, limits and tuning values are all in `config.h`. Values marked `TUNE` depend on your build. To leave out a part you haven't wired yet, set its `USE_*` switch to 0.
-
-## Connect your phone
-- **Same WiFi as Pip:** open `http://pip.local`, or the IP address he prints to the Serial Monitor.
-- **No WiFi:** join the hotspot **Pip** (password `pip12345`) and open `http://192.168.4.1`. You can change the password in `secrets.h`.
-
-### Android app
-Download `Trackbot.apk` from [Releases](https://github.com/Tejlilboy/Trackbot/releases) and install it, allowing installs from unknown sources if asked. It needs Android 8 or newer. The app finds Pip and shows his controller in landscape. To build it yourself, see the [app README](android/PipController/README.md).
 
 ## Test without the phone
 Open the Serial Monitor at 115200 and send a letter to fake an event:
