@@ -36,6 +36,23 @@ Pip is a small, cat-eared, tracked desk robot with a forklift and a lot of perso
 | [`tools/sound_bank/`](tools/sound_bank/) | Script that generates Pip's sounds |
 | `docs/images/` | Photos and diagrams |
 
+## The PCB
+Pip runs on a custom two-layer carrier board, **Trackbot v1**, designed in KiCad. It replaces the breadboard wiring: the modules and connectors all solder or plug into one 75 × 25 mm board that fits inside his body.
+
+<p align="center">
+  <img src="docs/images/pcb-bare.jpg" alt="Bare Trackbot v1 PCB" width="48%">
+  <img src="docs/images/pcb-assembled.jpg" alt="Trackbot v1 PCB with the motor driver and motion sensor fitted" width="48%">
+</p>
+
+- **On the board:** the XIAO ESP32-S3, DRV8833 motor driver, MPU6050 motion sensor, a bulk capacitor for motor and servo current spikes, and the LED's 330 Ω resistor.
+- **Connectors:** screen, distance sensor, speaker amp, fork servo, LED, both motors and power.
+- **Power:** `BATT1` takes **regulated 5 V** from a buck converter. Never connect the battery to it directly. The XIAO supplies 3.3 V to the screen and sensors.
+- **Easy to solder:** every part is through-hole on 2.54 mm headers, with no surface-mount soldering.
+
+![Trackbot v1 PCB layout](docs/images/pcb-layout.png)
+
+**Order one:** upload [`trackbot-v1-gerbers.zip`](hardware/pcb/trackbot-v1-gerbers.zip) to any PCB maker as a two-layer board. The schematic, parts list and pin map are in the [hardware README](hardware/README.md).
+
 ## Build the firmware
 **1. Board.** In Arduino IDE, install **esp32 by Espressif, version 3.3.x**, then set:
 - Board: **XIAO_ESP32S3**
