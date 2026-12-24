@@ -1,6 +1,6 @@
 // Senses.h — turns raw sensors into events for the Brain, plus gaze/gravity for the eyes.
 //   IMU (MPU6050, raw I2C): tilt -> gravity eyes; shaken, picked up, set down, upside down, knock, bump
-//   Touch pad: tap / pet / over-pet
+//   Pets: pats on the head (IMU taps) or the app's pet pad -> tap / pet / over-pet (foil pad optional, USE_TOUCH)
 //   ToF (VL53L5CX 8x8): hand tracking, startle, peekaboo, fist bump, table edge, follow controller
 // All thresholds are in config.h and need tuning on the real robot.
 #pragma once
@@ -17,6 +17,7 @@ class Senses {
  public:
   bool imuOk = false, tofOk = false;
   bool held = false, upside = false, touching = false;
+  volatile uint32_t appPetAt = 0;   // set by the web app while you hold/rub the pet pad
   bool handSeen = false; float handCol = 3.5f, handRow = 3.5f, handDist = 0, handSpeed = 0;   // col 0 = Pip's left
   bool edge = false;
   float yaw = 0;                // deg, integrated gyro (drifts; only used for relative turns)
@@ -61,9 +62,7 @@ class Senses {
 #if USE_IMU
     if (imuOk && now - lastImu >= 10) { lastImu = now; imu(now); }
 #endif
-#if USE_TOUCH
-    if (now - lastTouch >= 20) { lastTouch = now; touch(now); }
-#endif
+    if (now - lastTouch >= 20) { lastTouch = now; touch(now); }   // pad, pats and app all feed this
 #if USE_TOF
     if (tofOk) tofUpdate(now);
 #endif
@@ -75,6 +74,7 @@ class Senses {
  private:
   // ---------------- IMU ----------------
   uint32_t lastImu = 0, heldSince = 0, stillSince = 0, upsideSince = 0, knockAt = 0, lastShake = 0, lastBump = 0;
+  uint32_t lastTap = 0, patUntil = 0; uint8_t tapCount = 0; bool tapArmed = true;
   uint32_t spikes[SHAKE_COUNT] = {0}; uint8_t spikeI = 0;
   float motionLP = 0;
 
@@ -114,9 +114,16 @@ class Senses {
       if (motionLP < SET_DPS && up > 0.8f) { if (!stillSince) stillSince = now; if (now - stillSince > 900) { held = false; heldSince = 0; brain.event(EV_SETDOWN); } }
       else stillSince = 0;
     }
-    // knock: one sharp tap while sitting still (wait to be sure it isn't a pickup/shake)
-    if (!held && !motors && dyn > KNOCK_G && motionLP < HELD_DPS && !knockAt) knockAt = now;
-    if (knockAt && now - knockAt > 300) { if (!held && now - lastShake > 1000) brain.event(EV_KNOCK); knockAt = 0; }
+    // taps while sitting still: one = knock, 2+ in a row = head pats (feeds touch() as a pet)
+    if (dyn < PAT_G * 0.5f) tapArmed = true;
+    if (tapArmed && !held && !motors && dyn > PAT_G && motionLP < HELD_DPS && now - lastTap > PAT_MIN_GAP) {
+      tapArmed = false;
+      tapCount = (now - lastTap < PAT_GAP_MS) ? tapCount + 1 : 1;
+      lastTap = now;
+      if (tapCount >= 2) { patUntil = now + PAT_HOLD_MS; knockAt = 0; }
+      else if (dyn > KNOCK_G) knockAt = now;                       // maybe a knock: wait to see if more pats follow
+    }
+    if (knockAt && now - knockAt > PAT_GAP_MS) { if (tapCount == 1 && !held && now - lastShake > 1000) brain.event(EV_KNOCK); knockAt = 0; }
     // bump: hit something while driving
     if (motors && dyn > BUMP_G && now - lastBump > 1500) { lastBump = now; brain.event(EV_BUMP); }
   }
@@ -125,9 +132,14 @@ class Senses {
   uint32_t lastTouch = 0, touchStart = 0, lastPetTick = 0; float touchBase = 0; bool overpetted = false, petStarted = false;
 
   void touch(uint32_t now) {
+    bool t = false;
+#if USE_TOUCH
     float v = touchRead(PIN_TOUCH);
-    bool t = v > touchBase * TOUCH_RATIO;
+    t = v > touchBase * TOUCH_RATIO;
     if (!t) touchBase += (v - touchBase) * 0.01f;            // slow drift tracking
+#endif
+    if ((int32_t)(patUntil - now) > 0) t = true;             // head pats keep him "touched" between pats
+    if (appPetAt && now - appPetAt < APP_PET_HOLD_MS) t = true;
     if (t && !touching) { touchStart = now; lastPetTick = now; overpetted = false; }
     if (t && touching) {
       uint32_t dur = now - touchStart;

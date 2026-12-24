@@ -108,6 +108,7 @@ void handleApp() {
   }
   if (app.focusMin >= 0) { focusStart(app.focusMin); app.focusMin = -1; }
   if (app.gesture >= 0)  { motion.arm((ArmId)(int)app.gesture); app.gesture = -1; }
+  if (app.petAt) senses.appPetAt = app.petAt;                             // phone pet pad
   if (app.party)         { app.party = false; if (brain.mode != MODE_FOCUS) { player.play(P_LAUGH, 2); motion.play(MV_SPIN); motion.arm(ARM_WAVE); } }
   if (app.resetMem)      { app.resetMem = false; memory.reset(); }
   if (app.dbgEvent >= 0) { if (app.dbgEvent < EV_COUNT) brain.event((Event)(int)app.dbgEvent); app.dbgEvent = -1; }
@@ -168,7 +169,7 @@ void autonomy(float dt, bool manual) {
     nextStroll = now + (brain.mode == MODE_WANDER ? random(2000, 6000) : (uint32_t)(random(20000, 60000) * (1.6f - brain.ring[M_ENERGY] / 100.0f)));
   wasWander = wander.active;
   senses.obstacleMode = wander.active;
-  senses.mirrorArm = !wander.active && !manual && brain.mode != MODE_MANUAL && brain.mode != MODE_FOCUS && !brain.asleep;
+  senses.mirrorArm = brain.mode == MODE_FOLLOW && !wander.active && !manual && !brain.asleep;   // arm copies your hand only in Follow mode
   if (wander.active) {
     motion.followOn = true; motion.followFwd = wander.fwd; motion.followTurn = wander.turn;
     brain.ring[M_BORED]  = clampf(brain.ring[M_BORED] - 3.0f * dt, 0, 100);          // exploring is fun

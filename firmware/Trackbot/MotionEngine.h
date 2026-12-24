@@ -2,7 +2,6 @@
 // Priority: joystick > expressive micro-moves > follow controller. Edge block stops forward motion.
 // To add a move: add an id + MV_x segment table + MOVES row. Same for arm gestures.
 #pragma once
-#include <ESP32Servo.h>
 #include "config.h"
 
 struct Seg { int8_t l, r; uint16_t ms; };            // track power in %, duration. {0,0,0} ends.
@@ -51,7 +50,7 @@ class MotionEngine {
     for (int p : pins) { ledcAttach(p, MOTOR_PWM_HZ, 10); ledcWrite(p, 0); }
 #endif
 #if USE_SERVO
-    servo.setPeriodHertz(50); servo.attach(PIN_SERVO, 500, 2400);
+    ledcAttach(PIN_SERVO, 50, 14);                 // servo straight on LEDC (no ESP32Servo: breaks on core 4.x)
 #endif
   }
 
@@ -67,7 +66,11 @@ class MotionEngine {
   void arm(ArmId g) { if (g == ARM_NONE || g >= ARM_COUNT) return; aseg = ARMS[g]; asegT = millis(); armT = aseg->pos / 100.0f; }
   void armRate(float r) { if (fabsf(r) < 0.05f) return; aseg = nullptr; armT = clampf(armT + r * ARM_RATE * lastDt, 0, 1); lastArmManual = millis(); }
   void armTo(float p) { aseg = nullptr; armT = clampf(p, 0, 1); }
-  void armMirror(float p) { if (!aseg && autoOK) armT = clampf(p, 0, 1); }   // follow a hand; never interrupts a gesture
+  void armMirror(float p) {                                  // follow a hand; never interrupts a gesture
+    if (aseg || !autoOK) return;
+    p = clampf(p, 0, 1); mirrorLP += (p - mirrorLP) * 0.25f;    // smooth out ToF noise
+    if (fabsf(mirrorLP - armT) > ARM_MIRROR_DEADBAND) armT = mirrorLP;
+  }
   float armPos() const { return armC; }
 
   void update(float dt) {
@@ -90,14 +93,22 @@ class MotionEngine {
     if (aseg) {
       if (millis() - asegT >= aseg->ms) { aseg++; asegT = millis(); if (aseg->ms == 0) aseg = nullptr; else armT = aseg->pos / 100.0f; }
     }
-    armC += (armT - armC) * (1.0f - expf(-dt * ARM_EASE));
+    if (millis() - lastArmManual < 150) armC = armT;                     // stick: fork speed = how far you push (no easing lag)
+    else armC += (armT - armC) * (1.0f - expf(-dt * ARM_EASE));          // gestures: smooth
 #if USE_SERVO
-    servo.write((int)(ARM_DOWN_DEG + armC * (ARM_UP_DEG - ARM_DOWN_DEG)));
+    // Only send a new pulse when the angle really changes (whole degrees), and let the servo go limp
+    // once the fork has been resting down for a moment: no buzzing or twitching while he just sits there.
+    {
+      int deg = (int)lroundf(ARM_DOWN_DEG + armC * (ARM_UP_DEG - ARM_DOWN_DEG));
+      if (deg != servoLast) { servoLast = deg; servoDeg(deg); servoMoved = millis(); servoOn = true; }
+      else if (servoOn && deg <= ARM_DOWN_DEG + 3 && millis() - servoMoved > ARM_RELAX_MS) { ledcWrite(PIN_SERVO, 0); servoOn = false; }   // only when resting down (never drop a load)
+    }
 #endif
   }
 
  private:
-  Servo servo;
+  void servoDeg(float deg) { uint32_t us = 500 + (uint32_t)(clampf(deg, 0, 180) * 1900.0f / 180.0f); ledcWrite(PIN_SERVO, us * 16383 / 20000); }   // 500-2400 us at 50 Hz
+  int servoLast = -1; bool servoOn = false; uint32_t servoMoved = 0; float mirrorLP = 0.1f;
   float mFwd = 0, mTurn = 0, curL = 0, curR = 0, armT = 0.1f, armC = 0.1f, lastDt = 0.02f;
   uint32_t lastManual = 0x80000000u, lastArmManual = 0, segT = 0, asegT = 0;
   const Seg* seg = nullptr; const ArmSeg* aseg = nullptr; bool force = false;

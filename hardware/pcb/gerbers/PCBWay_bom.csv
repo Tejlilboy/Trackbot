@@ -1,0 +1,11 @@
+﻿Designator,Quantity,Value,Footprint,Package,MPN,DNP,Mount_Type,Description,KiLib_Generator,MF,MAXIMUM_PACKAGE_HEIGHT,CREATOR,Check_prices,STANDARD,PARTREV,SnapEDA_Link,MP,Availability,Price,UNIT,MANUFACTURER
+AMP1,1,Conn_01x05,PinHeader_1x05_P2.54mm_Vertical,,,,tht,"Generic connector, single row, 01x05, script generated (kicad-library-utils/schlib/autogen/connector/)",connector/pin_header_socket,,,,,,,,,,,,
+"BATT1, Motor_A1, Motor_B1",3,Conn_01x02,PinHeader_1x02_P2.54mm_Vertical,,,,tht,"Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)",connector/pin_header_socket,,,,,,,,,,,,
+C1,1,C_Polarized,CP_Radial_D10.0mm_P5.00mm,,,,tht,Polarized capacitor,capacitor/THT/other,,,,,,,,,,,,
+"IMU1, J2, OLED1",3,Conn_01x04,PinHeader_1x04_P2.54mm_Vertical,,,,tht,"Generic connector, single row, 01x04, script generated (kicad-library-utils/schlib/autogen/connector/)",connector/pin_header_socket,,,,,,,,,,,,
+J1,1,Conn_01x01,PinHeader_1x01_P2.54mm_Vertical,,,,tht,"Generic connector, single row, 01x01, script generated (kicad-library-utils/schlib/autogen/connector/)",connector/pin_header_socket,,,,,,,,,,,,
+J3,1,Conn_01x08,PinHeader_1x08_P2.54mm_Vertical,,,,tht,"Generic connector, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)",connector/pin_header_socket,,,,,,,,,,,,
+"LED1, Servo1",2,Conn_01x03,PinHeader_1x03_P2.54mm_Vertical,,,,tht,"Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)",connector/pin_header_socket,,,,,,,,,,,,
+MCU1,1,XIAO_ESP32_S3,MODULE_XIAO_ESP32_S3,None,,,tht,Seeed Studio XIAO ESP32-S3 Development Board Supports Wi-Fi & Bluetooth,,Seeed Studio,4.46mm,ASHISH,https://www.snapeda.com/parts/XIAO%20ESP32%20S3/Seeed+Studio/view-part/?ref=eda,Manufacturer Recommendations,"April 22nd, 2026",https://www.snapeda.com/parts/XIAO%20ESP32%20S3/Seeed+Studio/view-part/?ref=snap,XIAO ESP32 S3,Not in stock,None,mm,Seeed Studio
+R1,1,330Ω,R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical,,,,tht,Resistor,resistor/THT,,,,,,,,,,,,
+TOF1,1,Conn_01x06,PinHeader_1x06_P2.54mm_Vertical,,,,tht,"Generic connector, single row, 01x06, script generated (kicad-library-utils/schlib/autogen/connector/)",connector/pin_header_socket,,,,,,,,,,,,

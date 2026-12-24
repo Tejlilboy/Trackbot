@@ -1,32 +1,98 @@
 # Trackbot (Pip)
 
-> ⚠️ **FIRST DRAFT, WORK IN PROGRESS.** This is the first draft of the firmware and it has **never run on real hardware**. Expect bugs, and expect **a LOT of changes**: pins, tuning values, behaviors and even the file layout will move around as Pip gets built and tested.
+Pip is a small, cat-eared, tracked desk robot with a forklift and a lot of personality. He has moods, a procedural animated face, his own voice, a glowing shell, and opinions about being poked. Everything is 3D printed or off the shelf, built around a Seeed XIAO ESP32-S3 on a custom PCB.
+
+<p align="center">
+  <img src="docs/images/pip-front.jpg" alt="Pip from the front, eyes on, fork down" width="48%">
+  <img src="docs/images/pip-side.jpg" alt="Pip from the side, showing the tracks, the fork arms and the glowing shell" width="46%">
+</p>
+
+> ⚠️ **Work in progress.** Pip is built and most of the hardware has been bench-tested, but the firmware is still being tuned on the robot. Expect bugs and **a LOT of changes**.
+
+## What he does
+- **Face:** eyes drawn in code on a 128×64 OLED. They blend between moods, blink, look around and slide when you tilt him.
+- **Moods:** happiness, energy, trust, anger, boredom and more. Each has a "right now" level and a slower "how his day is going" level, saved between reboots.
+- **Reactions:** hands coming close, peekaboo, head pats, knocks, being picked up, shaken, or driven to a table edge.
+- **Forklift:** a four-bar arm for lifting, waving, nodding and copying your hand.
+- **Phone controller:** a full-screen page served by Pip himself, with driving, a fork slider, a pet pad, mood rings, a live view of what his distance sensor sees, a focus timer and music he dances to.
+
+## Status
+| Part | State |
+|---|---|
+| Screen, motion sensor, distance sensor, LED, motors, servo | Bench-tested, working |
+| Sound | Written, not yet heard on the robot (the amp was damaged and needs replacing) |
+| Hand tracking | Works, but rough |
+| Driving on his own | Off by default (`AUTO_MOTION 0`) until motor directions are confirmed |
+
+**Next:** mask the fork out of the distance sensor's view, set the sensor's orientation, smooth hand tracking, and tune motor direction and minimum power, motion sensor axes and pat sensitivity.
 
 ## Repo layout
 | Folder | Contents |
 |---|---|
-| `firmware/Trackbot/` | Arduino sketch (open `Trackbot.ino` in Arduino IDE) |
-| `hardware/` | STLs, CAD and PCB/Gerber files (see `hardware/README.md`) |
-| `docs/` | Photos, wiring diagrams, notes |
+| [`firmware/Trackbot/`](firmware/Trackbot/) | Arduino sketch, including the phone controller page |
+| [`hardware/`](hardware/) | STL files, PCB Gerbers, wiring and parts |
+| [`android/PipController/`](android/PipController/) | Android app that opens the controller full screen |
+| [`tools/Pip_BenchTest/`](tools/Pip_BenchTest/) | Sketch for testing each part on its own |
+| [`tools/sound_bank/`](tools/sound_bank/) | Script that generates Pip's sounds |
+| `docs/images/` | Photos and diagrams |
 
-## Board settings
-- Board: **XIAO_ESP32S3** (esp32 by Espressif, core 3.x)
-- USB CDC On Boot: **Enabled** (Serial over USB; D6/D7 are used for motors)
-- Partition scheme: one with OTA (default 8MB works)
+## Build the firmware
+**1. Board.** In Arduino IDE, install **esp32 by Espressif, version 3.3.x**, then set:
+- Board: **XIAO_ESP32S3**
+- USB CDC On Boot: **Enabled**
+- Partition scheme: the default, which supports wireless updates
 
-## Libraries (Library Manager)
-Adafruit SSD1306, Adafruit GFX, Adafruit NeoPixel, ESP32Servo,
-SparkFun VL53L5CX Arduino Library, ESP Async WebServer, Async TCP
+Core 4.0.0 fails to link if your Windows user folder has a space in its name.
 
-## First steps
-1. Copy `firmware/Trackbot/secrets.example.h` to `firmware/Trackbot/secrets.h` and set your WiFi name/password (`secrets.h` is git-ignored). Set `USE_*` switches to 0 for parts not wired yet.
-2. Upload, open Serial Monitor at 115200. Type `p` (pet), `s` (shake), `h` (hand), `w` (wander), `c` (sneeze), `o` (zoomies), `1` (1-min focus timer), `m` (print moods).
-3. Phone: open `http://pip.local` (or the IP printed on Serial). DEBUG tab fires events too.
-4. Tune values marked TUNE in `config.h` once hardware is assembled.
+**2. Libraries** (Library Manager):
+- SparkFun VL53L5CX Arduino Library
+- Adafruit SSD1306
+- Adafruit GFX Library
+- Adafruit NeoPixel
+- ESP Async WebServer (by ESP32Async)
+- Async TCP (by ESP32Async)
 
-## Status
-Compiles against stubbed headers and runs in a desktop simulation; **not yet run on real hardware**.
-More features and fixes are coming; see the TODO notes in the code.
+**3. WiFi (optional).** Copy `firmware/Trackbot/secrets.example.h` to `secrets.h` in the same folder and fill in your network. Git ignores `secrets.h`. If you skip this, Pip makes his own hotspot.
+
+**4. Upload.** Open `firmware/Trackbot/Trackbot.ino` and upload. Pins, limits and tuning values are all in `config.h`. Values marked `TUNE` depend on your build. To leave out a part you haven't wired yet, set its `USE_*` switch to 0.
+
+## Connect your phone
+- **Same WiFi as Pip:** open `http://pip.local`, or the IP address he prints to the Serial Monitor.
+- **No WiFi:** join the hotspot **Pip** (password `pip12345`) and open `http://192.168.4.1`. You can change the password in `secrets.h`.
+
+### Android app
+Download `Trackbot.apk` from [Releases](https://github.com/Tejlilboy/Trackbot/releases) and install it, allowing installs from unknown sources if asked. It needs Android 8 or newer. The app finds Pip and shows his controller in landscape. To build it yourself, see the [app README](android/PipController/README.md).
+
+## Test without the phone
+Open the Serial Monitor at 115200 and send a letter to fake an event:
+
+| Key | Event | Key | Event | Key | Event |
+|---|---|---|---|---|---|
+| `p` | pet | `t` | tap | `h` | hand appears |
+| `f` | fast hand | `l` | hand leaves | `u` | picked up |
+| `d` | set down | `s` | shaken | `k` | knock |
+| `e` | table edge | `b` | peekaboo | `5` | high five |
+| `c` | sneeze | `i` | hiccup | `o` | zoomies |
+| `w` | wander | `z` | sleep | `1` | 1-minute focus timer |
+| `m` | print moods | | | | |
+
+With `AUTO_MOTION 0` (the default for now) the tracks stay still for wandering, Follow mode and reactions, except that they spin briefly when he panics at being picked up (`u`). The fork still moves, and the phone joystick still drives him. Set it to 1 in `config.h` once the motor directions are right.
+
+**Bench test:** for a new build, upload `tools/Pip_BenchTest/` first. It checks the I2C bus, screen, sensors, motors, servo, LED and speaker one at a time. Send `h` for the list of commands.
+
+## Regenerate the sounds
+Pip's 99 sound clips are synthesized by a script (needs Python 3):
+
+```
+cd tools/sound_bank
+pip install numpy scipy
+python3 gen_sound_bank.py
+cp sound_bank.h ../../firmware/Trackbot/
+```
+
+This also writes WAV previews to `previews/`. Change `SEED` in the script for a new set.
 
 ## License
-[MIT](LICENSE): free to use, copy, modify and share, for anything. R2-D2 sound samples are not included and not covered.
+[MIT](LICENSE): free to use, copy, modify and share, for anything, hardware files included.
+
+The firmware can also play three optional R2-D2 clips. They are copyrighted, so they are not included. Without them Pip uses his own sounds.

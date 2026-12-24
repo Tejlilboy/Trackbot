@@ -10,10 +10,10 @@
 #define USE_MOTORS  1
 #define USE_SERVO   1
 #define USE_IMU     1
-#define USE_TOUCH   1
+#define USE_TOUCH   0   // foil pad dropped: pets come from IMU pats + web app
 #define USE_TOF     1   // needs "SparkFun VL53L5CX Arduino Library"
 #define USE_WIFI    1
-#define AUTO_MOTION 1   // 0 = Pip never drives on his own (safe for desk testing)
+#define AUTO_MOTION 0   // 0 = Pip never drives on his own (safe for desk testing)
 
 // ---------- Pins (XIAO ESP32-S3, GPIO numbers) ----------
 #define PIN_SPK      1   // D0  -> PAM8302 A+
@@ -60,10 +60,12 @@
 #define MANUAL_PHEW_MS 5000   // idle sticks this long -> "phew", back to autonomous
 
 // ---------- Forklift servo (TUNE: never drive into hard stops) ----------
-#define ARM_DOWN_DEG   20
-#define ARM_UP_DEG    110
-#define ARM_RATE       0.9f   // full-stick travel per second (0..1 range)
+#define ARM_DOWN_DEG    0     // measured Dec 23: fork fully down
+#define ARM_UP_DEG     45     // measured Dec 23: fork fully up
+#define ARM_RATE       0.9f   // full stick = whole 0-45 deg range in ~1.1 s; half stick = half that speed (linear)
 #define ARM_EASE       9.0f
+#define ARM_RELAX_MS   1200   // fork still this long -> stop the servo pulse (no idle jitter/buzz)
+#define ARM_MIRROR_DEADBAND 0.08f  // hand-follow ignores height changes smaller than this (0..1)
 
 // ---------- Eyes ----------
 #define EYE_GAP        23     // px from screen center to each eye center
@@ -101,6 +103,11 @@
 #define HELD_DPS       25.0f  // rotation that means "someone is holding me"
 #define SET_DPS        6.0f
 #define KNOCK_G        0.35f
+#define PAT_G          0.20f  // TUNE: a light pat on the head (lighter than a knock)
+#define PAT_GAP_MS     600    // pats closer than this belong to one petting
+#define PAT_MIN_GAP    120    // ignore the ring-down right after a tap
+#define PAT_HOLD_MS    700    // after a pat, count as "being petted" this long
+#define APP_PET_HOLD_MS 300   // app sends a pet message every ~150 ms while your finger is on the pad
 #define BUMP_G         0.6f
 
 // ---------- ToF (TUNE) ----------

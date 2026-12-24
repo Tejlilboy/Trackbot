@@ -1,12 +1,22 @@
 # Copyrighted R2-D2 sample data: personal use only, never commit
-firmware/Trackbot/sound_r2_*.h
+sound_r2_*.h
 # Local WiFi credentials
-firmware/Trackbot/secrets.h
+secrets.h
+# Sound generator output (the copy the firmware uses is firmware/Trackbot/sound_bank.h)
+tools/sound_bank/sound_bank.h
+tools/sound_bank/previews/
+# Android
+.gradle/
+.idea/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
 # Build / editor junk
 build/
+__pycache__/
 *.bin
 *.elf
 .vscode/
 .DS_Store
-# Private project notes (local only)
-CLAUDE.md

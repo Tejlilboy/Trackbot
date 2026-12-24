@@ -16,6 +16,7 @@ struct AppState {
   volatile bool tofView = false;
   volatile int16_t mode = -1, gesture = -1, dbgEvent = -1, dbgPerf = -1, focusMin = -1;   // -1 = nothing pending
   volatile bool party = false, resetMem = false;
+  volatile uint32_t petAt = 0;                     // last 'h' (pet pad) message
   volatile uint8_t bass = 0, mid = 0, treble = 0;
   volatile bool beat = false;
   volatile uint32_t lastMusic = 0;
@@ -50,6 +51,7 @@ static void onWs(AsyncWebSocket*, AsyncWebSocketClient*, AwsEventType type, void
     else if (buf[0] == 'x' && sscanf(buf, "x,%d", &a) == 1) app.dbgPerf = a;
     else if (buf[0] == 'p' && sscanf(buf, "p,%15[^,],%f", key, &v) == 2) setTune(key, v);
     else if (buf[0] == 't' && sscanf(buf, "t,%d", &a) == 1) app.focusMin = a;
+    else if (buf[0] == 'h') app.petAt = millis();
     else if (buf[0] == 'k') app.party = true;
     else if (buf[0] == 'r') app.resetMem = true;
     else if (buf[0] == 's') { sound.musicStop(); app.lastMusic = 0; }

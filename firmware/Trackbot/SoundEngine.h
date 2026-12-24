@@ -1,6 +1,6 @@
 // SoundEngine.h — Pip's voice. Three sources mixed in a background task:
 //   1) procedural chirps (note tables below, randomized every time)
-//   2) samples stored in flash (R2 clips, 8 kHz 8-bit, any playback speed)
+//   2) samples stored in flash (8 kHz 8-bit, any playback speed): Pip's own clips + optional R2 clips
 //   3) streamed music from the phone (16 kHz 8-bit ring buffer)
 // Output: I2S PDM on one pin -> PAM8302. No ISR, nothing blocks the main loop.
 // To add a chirp: add an id + NOTES_x table + SOUNDS row.
@@ -9,7 +9,11 @@
 #include <ESP_I2S.h>
 #include "config.h"
 
-// Sample headers are optional (copyrighted, git-ignored). Missing = procedural fallback.
+// Pip's own voice: several generated variants of every sound (tools/sound_bank/gen_sound_bank.py).
+// Also has the PIP_SNEEZE_*_MS sync points used by PF_SNEEZE.
+#include "sound_bank.h"
+
+// R2 sample headers are optional (copyrighted, git-ignored). Missing = procedural fallback.
 #if __has_include("sound_r2_laugh.h")
   #include "sound_r2_laugh.h"
   #define HAVE_R2_LAUGH 1
@@ -31,7 +35,7 @@ enum SoundId : uint8_t {
   S_HM, S_TRILL, S_SAD, S_PURR, S_STARTLE, S_GRUMBLE, S_YAWN, S_HUFF, S_MRRP, S_GIGGLE,
   S_PHEW, S_WHEE, S_OOPS, S_WHO, S_SNORE, S_OK, S_DIZZY, S_ANGRY, S_SNEEZE, S_HIC,
   S_PROC_COUNT,
-  S_R2_LAUGH = S_PROC_COUNT, S_R2_LONELY, S_R2_STARTLED,   // samples
+  S_R2_LAUGH = S_PROC_COUNT, S_R2_LONELY, S_R2_STARTLED,   // samples: R2 (optional)
   S_COUNT
 };
 
@@ -61,6 +65,7 @@ const Note NOTES_HIC[]     = {{900, 1500, 55, WV_SIN, 0, 0, 0, 0}};
 
 struct SoundDef { const Note* n; uint8_t count; };
 #define SND(x) {x, (uint8_t)(sizeof(x) / sizeof(Note))}
+static_assert(sizeof(BANK_FIRST) == S_PROC_COUNT && sizeof(BANK_COUNT) == S_PROC_COUNT, "sound_bank.h order must match SoundId");
 const SoundDef SOUNDS[S_PROC_COUNT] = {   // order must match SoundId
   SND(NOTES_HM), SND(NOTES_TRILL), SND(NOTES_SAD), SND(NOTES_PURR), SND(NOTES_STARTLE), SND(NOTES_GRUMBLE),
   SND(NOTES_YAWN), SND(NOTES_HUFF), SND(NOTES_MRRP), SND(NOTES_GIGGLE), SND(NOTES_PHEW), SND(NOTES_WHEE),
@@ -101,20 +106,20 @@ class SoundEngine {
     if (ok) xTaskCreatePinnedToCore(taskFn, "audio", 4096, this, 5, nullptr, 1);
   }
 
-  // pitch/speed are multipliers; small random variation is added so he never repeats exactly.
+  // pitch/speed are multipliers. Variety: a different variant each time (never the last one or two),
+  // plus a small random pitch shift. The sneeze is synced to animation, so it never gets shifted.
   void play(SoundId id, float pitch = 1.0f, float speed = 1.0f) {
-    pitch *= frand(0.94f, 1.06f); speed *= frand(0.92f, 1.08f);
+    bool synced = (id == S_SNEEZE);
+    if (!synced) { pitch *= frand(0.95f, 1.05f); speed *= frand(0.92f, 1.08f); }
+    if (id < S_PROC_COUNT && BANK_COUNT[id]) {
+      const BankClip& c = BANK_CLIPS[pickVariant(id)];
+      startSample(c.d, c.len, BANK_RATE, pitch);
+      return;
+    }
     if (id >= S_PROC_COUNT) {
       const Sample& s = SAMPLES[id - S_PROC_COUNT];
       if (!s.d) { id = s.fallback; }
-      else {
-        portENTER_CRITICAL(&mux);
-        pSmp = s.d; pSmpLen = s.len;
-        pSmpStep = (uint32_t)(65536.0f * s.rate / AUDIO_RATE * pitch);   // faster = higher
-        smpFlag = true;
-        portEXIT_CRITICAL(&mux);
-        return;
-      }
+      else { startSample(s.d, s.len, s.rate, pitch); return; }
     }
     Voice v; const SoundDef& d = SOUNDS[id];
     v.count = d.count > MAX_NOTES ? MAX_NOTES : d.count;
@@ -158,6 +163,28 @@ class SoundEngine {
   // audio-task state
   Voice cur; uint8_t vi = 255; uint32_t pos = 0, nSamp = 0, gSamp = 0; float ph = 0;
   const uint8_t* sd = nullptr; uint32_t slen = 0, sstep = 0, spos = 0;
+
+  uint8_t lastPick[S_PROC_COUNT][2];
+  bool picksInit = false;
+  uint8_t pickVariant(SoundId id) {                      // shuffle without immediate repeats
+    if (!picksInit) { memset(lastPick, 255, sizeof(lastPick)); picksInit = true; }
+    uint8_t n = BANK_COUNT[id], k = 0;
+    for (int tries = 0; tries < 12; tries++) {
+      k = random(n);
+      if (n >= 2 && k == lastPick[id][0]) continue;
+      if (n >= 4 && k == lastPick[id][1]) continue;
+      break;
+    }
+    lastPick[id][1] = lastPick[id][0]; lastPick[id][0] = k;
+    return BANK_FIRST[id] + k;
+  }
+  void startSample(const uint8_t* d, uint32_t len, uint32_t rate, float pitch) {
+    portENTER_CRITICAL(&mux);
+    pSmp = d; pSmpLen = len;
+    pSmpStep = (uint32_t)(65536.0f * rate / AUDIO_RATE * pitch);   // faster = higher
+    smpFlag = true;
+    portEXIT_CRITICAL(&mux);
+  }
 
   void submit(const Voice& v) { portENTER_CRITICAL(&mux); pend = v; pendFlag = true; portEXIT_CRITICAL(&mux); }
 

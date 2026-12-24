@@ -1,0 +1,16 @@
+﻿pos_x,pos_y,rotation,side,designator,mpn,pack,footprint,value,mount_type
+102.57,-120.88,90.0,top,AMP1,,,PinHeader_1x05_P2.54mm_Vertical,Conn_01x05,tht
+113.99,-124.44,-90.0,top,BATT1,,,PinHeader_1x02_P2.54mm_Vertical,Conn_01x02,tht
+127.74,-136.422323,-90.0,top,C1,,,CP_Radial_D10.0mm_P5.00mm,C_Polarized,tht
+166.51,-141.55,180.0,top,IMU1,,,PinHeader_1x04_P2.54mm_Vertical,Conn_01x04,tht
+124.16,-131.76,0.0,top,J1,,,PinHeader_1x01_P2.54mm_Vertical,Conn_01x01,tht
+135.11,-125.2,0.0,top,J2,,,PinHeader_1x04_P2.54mm_Vertical,Conn_01x04,tht
+147.28,-140.47,180.0,top,J3,,,PinHeader_1x08_P2.54mm_Vertical,Conn_01x08,tht
+121.37,-123.03,90.0,top,LED1,,,PinHeader_1x03_P2.54mm_Vertical,Conn_01x03,tht
+111.5565,-135.39,90.0,top,MCU1,,None,MODULE_XIAO_ESP32_S3,XIAO_ESP32_S3,tht
+127.785,-131.74,90.0,top,Motor_A1,,,PinHeader_1x02_P2.54mm_Vertical,Conn_01x02,tht
+127.255,-128.08,90.0,top,Motor_B1,,,PinHeader_1x02_P2.54mm_Vertical,Conn_01x02,tht
+170.05,-128.7,0.0,top,OLED1,,,PinHeader_1x04_P2.54mm_Vertical,Conn_01x04,tht
+123.88,-128.4,90.0,top,R1,,,R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical,330Ω,tht
+107.8,-124.43,-90.0,top,Servo1,,,PinHeader_1x03_P2.54mm_Vertical,Conn_01x03,tht
+173.66,-125.92,0.0,top,TOF1,,,PinHeader_1x06_P2.54mm_Vertical,Conn_01x06,tht
